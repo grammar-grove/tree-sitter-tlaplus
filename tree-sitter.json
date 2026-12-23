@@ -5,19 +5,13 @@
       "camelcase": "TLAplus",
       "scope": "source.tlaplus",
       "path": ".",
-      "file-types": [
-        "tla"
-      ],
-      "highlights": [
-        "queries/highlights.scm"
-      ],
-      "locals": [
-        "queries/locals.scm"
-      ]
+      "file-types": ["tla"],
+      "highlights": ["queries/highlights.scm"],
+      "locals": ["queries/locals.scm"]
     }
   ],
   "metadata": {
-    "version": "0.0.0",
+    "version": "1.6.0",
     "license": "MIT",
     "description": "A tree-sitter grammar for TLA⁺ and PlusCal",
     "authors": [
@@ -29,15 +23,7 @@
       }
     ],
     "links": {
-      "repository": "git+https://github.com/tlaplus-community/tree-sitter-tlaplus.git"
+      "repository": "https://github.com/grammar-grove/tree-sitter-tlaplus"
     }
-  },
-  "bindings": {
-    "c": true,
-    "go": true,
-    "node": true,
-    "python": true,
-    "rust": true,
-    "swift": true
   }
 }
