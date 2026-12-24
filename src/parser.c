@@ -14,7 +14,7 @@
 #pragma GCC optimize ("O0", "jump-tables")
 #endif
 
-#define LANGUAGE_VERSION 14
+#define LANGUAGE_VERSION 15
 #define STATE_COUNT 5554
 #define LARGE_STATE_COUNT 3425
 #define SYMBOL_COUNT 657
@@ -25,7 +25,7 @@
 #define MAX_ALIAS_SEQUENCE_LENGTH 11
 #define MAX_RESERVED_WORD_SET_SIZE 0
 #define PRODUCTION_ID_COUNT 74
-#define SUPERTYPE_COUNT 0
+#define SUPERTYPE_COUNT 7
 
 enum ts_symbol_identifiers {
   sym_identifier = 1,
@@ -10651,6 +10651,104 @@ static const TSStateId ts_primary_state_ids[STATE_COUNT] = {
   [5553] = 5553,
 };
 
+static const TSSymbol ts_supertype_symbols[SUPERTYPE_COUNT] = {
+  sym__expr,
+  sym__number,
+  sym__number_set,
+  sym__op,
+  sym__primitive_value_set,
+  sym__proof,
+  sym__unit,
+};
+
+static const TSMapSlice ts_supertype_map_slices[] = {
+  [sym__expr] = {.index = 0, .length = 38},
+  [sym__number] = {.index = 38, .length = 5},
+  [sym__number_set] = {.index = 43, .length = 3},
+  [sym__op] = {.index = 46, .length = 4},
+  [sym__primitive_value_set] = {.index = 50, .length = 3},
+  [sym__proof] = {.index = 53, .length = 2},
+  [sym__unit] = {.index = 55, .length = 13},
+};
+
+static const TSSymbol ts_supertype_map_entries[] = {
+  [0] =
+    alias_sym_identifier_ref,
+    sym__number,
+    sym__primitive_value_set,
+    sym_boolean,
+    sym_bound_infix_op,
+    sym_bound_nonfix_op,
+    sym_bound_op,
+    sym_bound_postfix_op,
+    sym_bound_prefix_op,
+    sym_bounded_quantification,
+    sym_case,
+    sym_choose,
+    sym_conj_list,
+    sym_disj_list,
+    sym_except,
+    sym_fairness,
+    sym_finite_set_literal,
+    sym_function_evaluation,
+    sym_function_literal,
+    sym_if_then_else,
+    sym_label,
+    sym_let_in,
+    sym_parentheses,
+    sym_prefixed_op,
+    sym_prev_func_val,
+    sym_proof_step_ref,
+    sym_record_literal,
+    sym_record_value,
+    sym_set_filter,
+    sym_set_map,
+    sym_set_of_functions,
+    sym_set_of_records,
+    sym_step_expr_no_stutter,
+    sym_step_expr_or_stutter,
+    sym_string,
+    sym_subexpression,
+    sym_tuple_literal,
+    sym_unbounded_quantification,
+  [38] =
+    sym_binary_number,
+    sym_hex_number,
+    sym_nat_number,
+    sym_octal_number,
+    sym_real_number,
+  [43] =
+    sym_int_number_set,
+    sym_nat_number_set,
+    sym_real_number_set,
+  [46] =
+    sym_infix_op_symbol,
+    sym_lambda,
+    sym_postfix_op_symbol,
+    sym_prefix_op_symbol,
+  [50] =
+    sym__number_set,
+    sym_boolean_set,
+    sym_string_set,
+  [53] =
+    sym_non_terminal_proof,
+    sym_terminal_proof,
+  [55] =
+    sym_assumption,
+    sym_constant_declaration,
+    sym_function_definition,
+    sym_instance,
+    sym_local_definition,
+    sym_module,
+    sym_module_definition,
+    sym_operator_definition,
+    sym_recursive_declaration,
+    sym_single_line,
+    sym_theorem,
+    sym_use_or_hide,
+    sym_variable_declaration,
+};
+
 static bool ts_lex(TSLexer *lexer, TSStateId state) {
   START_LEXER();
   eof = lexer->eof(lexer);
@@ -16674,7 +16772,7 @@ static bool ts_lex_keywords(TSLexer *lexer, TSStateId state) {
   }
 }
 
-static const TSLexMode ts_lex_modes[STATE_COUNT] = {
+static const TSLexerMode ts_lex_modes[STATE_COUNT] = {
   [0] = {.lex_state = 0, .external_lex_state = 1},
   [1] = {.lex_state = 226, .external_lex_state = 2},
   [2] = {.lex_state = 4, .external_lex_state = 3},
@@ -999023,6 +999121,7 @@ TS_PUBLIC const TSLanguage *tree_sitter_tlaplus(void) {
     .state_count = STATE_COUNT,
     .large_state_count = LARGE_STATE_COUNT,
     .production_id_count = PRODUCTION_ID_COUNT,
+    .supertype_count = SUPERTYPE_COUNT,
     .field_count = FIELD_COUNT,
     .max_alias_sequence_length = MAX_ALIAS_SEQUENCE_LENGTH,
     .parse_table = &ts_parse_table[0][0],
@@ -999033,6 +999132,9 @@ TS_PUBLIC const TSLanguage *tree_sitter_tlaplus(void) {
     .field_names = ts_field_names,
     .field_map_slices = ts_field_map_slices,
     .field_map_entries = ts_field_map_entries,
+    .supertype_map_slices = ts_supertype_map_slices,
+    .supertype_map_entries = ts_supertype_map_entries,
+    .supertype_symbols = ts_supertype_symbols,
     .symbol_metadata = ts_symbol_metadata,
     .public_symbol_map = ts_symbol_map,
     .alias_map = ts_non_terminal_alias_map,
@@ -999051,6 +999153,13 @@ TS_PUBLIC const TSLanguage *tree_sitter_tlaplus(void) {
       tree_sitter_tlaplus_external_scanner_deserialize,
     },
     .primary_state_ids = ts_primary_state_ids,
+    .name = "tlaplus",
+    .max_reserved_word_set_size = 0,
+    .metadata = {
+      .major_version = 1,
+      .minor_version = 6,
+      .patch_version = 2,
+    },
   };
   return &language;
 }
