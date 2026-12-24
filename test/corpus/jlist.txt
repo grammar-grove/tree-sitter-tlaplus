@@ -173,7 +173,6 @@ disj ==
 =============|||
 Invalid parentheses use in jlist
 :error
-:skip
 =============|||
 
 ---- MODULE Test ----

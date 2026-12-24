@@ -77,6 +77,7 @@ module.exports = grammar({
     $._notify_pcal_algorithm_start,
     $._notify_pcal_algorithm_end,
     $._double_excl,
+    $._begin_theorem,
     $._error_sentinel,
   ],
 
@@ -1116,6 +1117,8 @@ module.exports = grammar({
     theorem: ($) =>
       seq(
         choice("THEOREM", "PROPOSITION", "LEMMA", "COROLLARY"),
+        // Zero-width; lets the scanner forget the previous theorem's proof levels.
+        $._begin_theorem,
         optional(seq(field("name", $.identifier), $.def_eq)),
         field("statement", choice($._expr, $.assume_prove)),
         field("proof", optional($._proof)),

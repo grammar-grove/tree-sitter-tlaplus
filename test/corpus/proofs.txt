@@ -207,7 +207,6 @@ PROOF
 ===============================|||
 Extra QED
 :error
-:skip
 ===============================|||
 
 ---- MODULE Test ----
@@ -706,3 +705,63 @@ PROOF
 
 ------------------------------|||
 
+
+===============================|||
+Proof Level Too Large For An Integer
+===============================|||
+
+---- MODULE Test ----
+THEOREM TRUE
+<1> TRUE
+  <4294967297> QED
+<1> QED
+====
+
+-------------------------------|||
+
+(source_file (module (header_line) (identifier) (header_line)
+  (theorem (boolean)
+    (non_terminal_proof
+      (proof_step (proof_step_id (level) (name))
+        (suffices_proof_step (boolean)
+          (non_terminal_proof
+            (qed_step (proof_step_id (level) (name))))))
+      (qed_step (proof_step_id (level) (name)))))
+(double_line)))
+
+===============================|||
+Proof Levels Restart With Each Theorem
+===============================|||
+
+---- MODULE Test ----
+THEOREM TRUE
+<2> QED
+LEMMA TRUE
+<1> QED
+====
+
+-------------------------------|||
+
+(source_file (module (header_line) (identifier) (header_line)
+  (theorem (boolean)
+    (non_terminal_proof
+      (qed_step (proof_step_id (level) (name)))))
+  (theorem (boolean)
+    (non_terminal_proof
+      (qed_step (proof_step_id (level) (name)))))
+(double_line)))
+
+===============================|||
+Proof Of A QED Step Must Be Deeper Than It
+:error
+===============================|||
+
+---- MODULE Test ----
+THEOREM TRUE
+<1> TRUE
+  <3> QED
+    <2> QED
+<1> QED
+====
+
+-------------------------------|||

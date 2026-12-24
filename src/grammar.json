@@ -6442,6 +6442,10 @@
           ]
         },
         {
+          "type": "SYMBOL",
+          "name": "_begin_theorem"
+        },
+        {
           "type": "CHOICE",
           "members": [
             {
@@ -9700,6 +9704,10 @@
     {
       "type": "SYMBOL",
       "name": "_double_excl"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_begin_theorem"
     },
     {
       "type": "SYMBOL",

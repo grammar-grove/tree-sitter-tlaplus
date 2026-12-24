@@ -3,6 +3,7 @@
 #include "tree_sitter/array.h"
 #include "assert.h"
 #include "limits.h"
+#include "stdint.h"
 #include "string.h"
 #include "wctype.h"
 
@@ -67,6 +68,7 @@
     PCAL_START,         // Notifies scanner of start of PlusCal block.
     PCAL_END,           // Notifies scanner of end of PlusCal block.
     DOUBLE_EXCL,        // The !! infix op; lexical conflict with subexpr!
+    BEGIN_THEOREM,          // Zero-width marker after a THEOREM-like keyword.
     ERROR_SENTINEL      // Only valid if in error recovery mode.
   };
 
@@ -78,6 +80,7 @@
 
   // Datatype used to record proof levels.
   typedef int32_t proof_level;
+  static const proof_level MAX_PROOF_LEVEL = INT32_MAX / 2;
 
   // A dynamic array of chars.
   typedef Array(char) CharArray;
@@ -113,6 +116,14 @@
    */
   static bool has_next(const TSLexer* const lexer) {
     return !lexer->eof(lexer);
+  }
+
+  /**
+   * Whether the codepoint is an ASCII digit, the only digits a proof level
+   * may use; iswdigit() is locale-dependent.
+   */
+  static bool is_ascii_digit(int32_t const codepoint) {
+    return '0' <= codepoint && codepoint <= '9';
   }
 
   /**
@@ -270,13 +281,13 @@
       } else {
         id.type = ProofStepIdType_NUMBERED;
         id.level = 0;
-        int32_t multiplier = 1;
         for (size_t i = 0; i < raw_level->size; i++) {
-          const size_t index = raw_level->size - i - 1;
-          const int8_t digit_value = *array_get(raw_level, index) - 48;
+          const int8_t digit_value = *array_get(raw_level, i) - '0';
           if (0 <= digit_value && digit_value <= 9) {
-            id.level += digit_value * multiplier;
-            multiplier *= 10;
+            // Saturate far below INT32_MAX so that <+> can still add one.
+            id.level = id.level > (MAX_PROOF_LEVEL - digit_value) / 10
+              ? MAX_PROOF_LEVEL
+              : id.level * 10 + digit_value;
           } else {
             id.type = ProofStepIdType_NONE;
             id.level = -1;
@@ -465,7 +476,7 @@
         END_LEX_STATE();
       case LexState_LT:
         array_push(proof_step_id_level, (char)(lookahead & CHAR_MAX));
-        if (iswdigit(lookahead)) ADVANCE(LexState_PROOF_LEVEL_NUMBER);
+        if (is_ascii_digit(lookahead)) ADVANCE(LexState_PROOF_LEVEL_NUMBER);
         if ('*' == lookahead) ADVANCE(LexState_PROOF_LEVEL_STAR);
         if ('+' == lookahead) ADVANCE(LexState_PROOF_LEVEL_PLUS);
         ADVANCE(LexState_OTHER);
@@ -747,7 +758,7 @@
         ACCEPT_LEXEME(Lexeme_WEAK_FAIRNESS);
         END_LEX_STATE();
       case LexState_PROOF_LEVEL_NUMBER:
-        if (iswdigit(lookahead)) {
+        if (is_ascii_digit(lookahead)) {
           array_push(proof_step_id_level, (char)(lookahead & CHAR_MAX));
           ADVANCE(LexState_PROOF_LEVEL_NUMBER);
         }
@@ -1330,20 +1341,13 @@
      * emit nothing. Tree-sitter will not look for a DEDENT token inside
      * enclosing delimiters within the scope of a jlist.
      *
-     * One side-effect of all this is that tree-sitter parses certain
-     * arrangements of jlists and delimiters that are actually illegal
-     * according to TLA⁺ syntax rules; that is okay since tree-sitter's
-     * use case of error-tolerant editor tooling ensures its design
-     * errs on the side of being overly-permissive. For a concrete
-     * example here, tree-sitter will parse this illegal expression
-     * without complaint:
+     * A closing token at or left of the jlist column ends the list even where
+     * DEDENT is not expected, as TLA⁺ requires:
      *
      *    /\ A
      *    /\ (B + C
      *  )
      *    /\ D
-     *
-     * This should simply be detected as an error at the semantic level.
      *
      * @param this The Scanner state.
      * @param lexer The tree-sitter lexing control structure.
@@ -1353,10 +1357,14 @@
     static bool handle_right_delimiter_token(
       struct Scanner* const this,
       TSLexer* const lexer,
-      const bool* const valid_symbols
+      const bool* const valid_symbols,
+      column_index const next
     ) {
+      // DEDENT is not expected inside a delimiter opened within the current
+      // junct; a closing token left of the jlist there is illegal TLA+, so
+      // end the list anyway and let the parser report the error.
       return is_in_jlist(this)
-        && valid_symbols[DEDENT]
+        && (valid_symbols[DEDENT] || next <= get_current_jlist_column_index(this))
         && emit_dedent(this, lexer);
     }
 
@@ -1602,6 +1610,11 @@
         }
 
         if (next_proof_level > current_proof_level) {
+          // A proof after QED must be deeper than the QED step itself, which
+          // has already been popped from the stack.
+          if (next_proof_level <= this->last_proof_level) {
+            return false;
+          }
           return emit_begin_proof(this, lexer, next_proof_level);
         } else if (next_proof_level == current_proof_level) {
           if (this->have_seen_proof_keyword) {
@@ -1766,6 +1779,14 @@
         return false;
       }
 
+      if (valid_symbols[BEGIN_THEOREM]) {
+        // Proof levels restart with every theorem.
+        this->last_proof_level = -1;
+        this->have_seen_proof_keyword = false;
+        lexer->result_symbol = BEGIN_THEOREM;
+        return true;
+      }
+
       if(valid_symbols[LEADING_EXTRAMODULAR_TEXT] || valid_symbols[TRAILING_EXTRAMODULAR_TEXT]) {
         return scan_extramodular_text(lexer, valid_symbols);
       } else {
@@ -1780,7 +1801,7 @@
           case Token_LOR:
             return handle_junct_token(this, lexer, valid_symbols, JunctType_DISJUNCTION, col);
           case Token_RIGHT_DELIMITER:
-            return handle_right_delimiter_token(this, lexer, valid_symbols);
+            return handle_right_delimiter_token(this, lexer, valid_symbols, col);
           case Token_COMMENT_START:
             return false;
           case Token_TERMINATOR:
