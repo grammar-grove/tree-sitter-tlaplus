@@ -2,6 +2,8 @@
 \*          ^ definition.module
 CONSTANT Watts
 \*       ^ definition.constant
+CONSTANT Cost(_)
+\*       ^ definition.constant
 VARIABLE lit
 \*       ^ definition.variable
 On == lit = TRUE

@@ -1364,7 +1364,7 @@ module.exports = grammar({
         choice("variable", "variables"),
         $.pcal_var_decl,
         repeat(seq(choice(";", ","), $.pcal_var_decl)),
-        optional(";"),
+        optional(choice(";", ",")),
       ),
 
     // x \in 1..10

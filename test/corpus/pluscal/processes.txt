@@ -87,3 +87,31 @@ PlusCal C-Syntax Processes
             (pcal_print
               (identifier_ref))))))
     (double_line)))
+
+==================|||
+PlusCal Variable Declarations With A Trailing Comma
+==================|||
+
+---- MODULE Test ----
+(* --algorithm Test {
+  variables x = 1,
+  process (p \in S)
+    variables y = 2,
+              z = 3,
+    { a: skip }
+} *)
+====
+
+------------------|||
+
+(source_file (module (header_line) (identifier) (header_line)
+  (block_comment (pcal_algorithm (pcal_algorithm_start) (identifier)
+    (pcal_var_decls (pcal_var_decl (identifier) (nat_number)))
+    (pcal_process (identifier) (set_in) (identifier_ref)
+      (pcal_var_decls
+        (pcal_var_decl (identifier) (nat_number))
+        (pcal_var_decl (identifier) (nat_number)))
+      (pcal_algorithm_body
+        (identifier)
+        (pcal_skip)))))
+(double_line)))

@@ -16,6 +16,15 @@ This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg
 pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
 `metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
 
+## Known limitations
+
+- A label's body is not checked against operator precedence: `a * lab :: b + c`, which SANY rejects, parses without an
+  error. Enforcing it means a second copy of the expression rules for labelled operands.
+- The external scanner is inactive during error recovery, so a syntax error inside a junction list or a proof can
+  produce error nodes well beyond the offending line. Recovering scanner state from a broken tree is not reliable.
+- The scanner state is capped by tree-sitter at 1024 bytes. Junction lists or proofs nested past that (a few hundred
+  levels) give a parse error.
+
 ## Develop
 
 Install [mise](https://mise.jdx.dev) and a C compiler, then:

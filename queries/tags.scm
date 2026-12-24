@@ -28,6 +28,12 @@
   (constant_declaration
     (identifier) @name) @definition.constant)
 
+; `CONSTANT Op(_, _)`
+(module
+  (constant_declaration
+    (operator_declaration
+      name: (_) @name)) @definition.constant)
+
 (module
   (variable_declaration
     (identifier) @name) @definition.variable)
