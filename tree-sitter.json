@@ -7,11 +7,12 @@
       "path": ".",
       "file-types": ["tla"],
       "highlights": ["queries/highlights.scm"],
-      "locals": ["queries/locals.scm"]
+      "locals": ["queries/locals.scm"],
+      "injections": ["queries/injections.scm"]
     }
   ],
   "metadata": {
-    "version": "1.6.2",
+    "version": "1.6.3",
     "license": "MIT",
     "description": "A tree-sitter grammar for TLA⁺ and PlusCal",
     "authors": [
