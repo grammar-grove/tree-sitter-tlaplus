@@ -999153,9 +999153,9 @@ TS_PUBLIC const TSLanguage *tree_sitter_tlaplus(void) {
     .name = "tlaplus",
     .max_reserved_word_set_size = 0,
     .metadata = {
-      .major_version = 1,
-      .minor_version = 7,
-      .patch_version = 1,
+      .major_version = 0,
+      .minor_version = 1,
+      .patch_version = 0,
     },
   };
   return &language;
