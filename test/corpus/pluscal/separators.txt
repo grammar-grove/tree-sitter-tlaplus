@@ -1,0 +1,96 @@
+==================
+PlusCal multiple assignment after an expression
+==================
+
+---- MODULE Test ----
+(* --algorithm a {
+  { x := a /\ b || y[1] := x + 1 || z.f := 2 }
+} *)
+====
+
+---
+
+(source_file
+  (module
+    (header_line)
+    (identifier)
+    (header_line)
+    (block_comment
+      (pcal_algorithm
+        (pcal_algorithm_start)
+        (identifier)
+        (pcal_algorithm_body
+          (pcal_assign
+            (pcal_lhs
+              (identifier_ref))
+            (assign)
+            (bound_infix_op
+              (identifier_ref)
+              (land)
+              (identifier_ref))
+            (vertvert)
+            (pcal_lhs
+              (identifier_ref)
+              (nat_number))
+            (assign)
+            (bound_infix_op
+              (identifier_ref)
+              (plus)
+              (nat_number))
+            (vertvert)
+            (pcal_lhs
+              (identifier_ref)
+              (identifier))
+            (assign)
+            (nat_number)))))
+    (double_line)))
+
+==================
+PlusCal semicolon before else and or
+==================
+
+---- MODULE Test ----
+(* --algorithm a {
+  {
+    if (b) x := 1; else y := 2;
+    either x := 1; or y := 2;
+  }
+} *)
+====
+
+---
+
+(source_file
+  (module
+    (header_line)
+    (identifier)
+    (header_line)
+    (block_comment
+      (pcal_algorithm
+        (pcal_algorithm_start)
+        (identifier)
+        (pcal_algorithm_body
+          (pcal_if
+            (identifier_ref)
+            (pcal_assign
+              (pcal_lhs
+                (identifier_ref))
+              (assign)
+              (nat_number))
+            (pcal_assign
+              (pcal_lhs
+                (identifier_ref))
+              (assign)
+              (nat_number)))
+          (pcal_either
+            (pcal_assign
+              (pcal_lhs
+                (identifier_ref))
+              (assign)
+              (nat_number))
+            (pcal_assign
+              (pcal_lhs
+                (identifier_ref))
+              (assign)
+              (nat_number))))))
+    (double_line)))

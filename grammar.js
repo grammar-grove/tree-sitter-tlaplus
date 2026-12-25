@@ -78,6 +78,8 @@ module.exports = grammar({
     $._notify_pcal_algorithm_end,
     $._double_excl,
     $._begin_theorem,
+    $._pcal_vertvert,
+    $._pcal_branch_semicolon,
     $._error_sentinel,
   ],
 
@@ -1444,7 +1446,14 @@ module.exports = grammar({
       ),
 
     // x[i] := x[j] || a := b
-    pcal_assign: ($) => seq($.pcal_lhs, $.assign, $._expr, repeat(seq($.vertvert, $.pcal_lhs, $.assign, $._expr))),
+    // The scanner marks a `||` that another assignment follows, so that it is not read as the infix operator.
+    pcal_assign: ($) =>
+      seq(
+        $.pcal_lhs,
+        $.assign,
+        $._expr,
+        repeat(seq(choice($.vertvert, alias($._pcal_vertvert, $.vertvert)), $.pcal_lhs, $.assign, $._expr)),
+      ),
 
     // Left part of assignment:
     // x[i]
@@ -1473,7 +1482,18 @@ module.exports = grammar({
         "if",
       ),
 
-    pcal_c_if: ($) => prec.right(seq("if", "(", $._expr, ")", $._pcal_c_stmt, optional(seq("else", $._pcal_c_stmt)))),
+    // The translator accepts `;` before `else` and `or`; the scanner marks such a `;`.
+    pcal_c_if: ($) =>
+      prec.right(
+        seq(
+          "if",
+          "(",
+          $._expr,
+          ")",
+          $._pcal_c_stmt,
+          optional(seq(optional(alias($._pcal_branch_semicolon, ";")), "else", $._pcal_c_stmt)),
+        ),
+      ),
 
     // while i <= 10 do
     //   i := i + 1;
@@ -1490,7 +1510,14 @@ module.exports = grammar({
     pcal_p_either: ($) =>
       seq("either", $._pcal_p_stmts, repeat1(seq("or", $._pcal_p_stmts)), alias("end", $.pcal_end_either), "either"),
 
-    pcal_c_either: ($) => prec.right(seq("either", $._pcal_c_stmt, repeat1(seq("or", $._pcal_c_stmt)))),
+    pcal_c_either: ($) =>
+      prec.right(
+        seq(
+          "either",
+          $._pcal_c_stmt,
+          repeat1(seq(optional(alias($._pcal_branch_semicolon, ";")), "or", $._pcal_c_stmt)),
+        ),
+      ),
 
     // with id \in S do body end with
     pcal_p_with: ($) => seq("with", $._pcal_with_vars, "do", $._pcal_p_stmts, alias("end", $.pcal_end_with), "with"),

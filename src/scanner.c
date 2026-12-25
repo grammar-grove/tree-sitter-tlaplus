@@ -69,6 +69,8 @@
     PCAL_END,           // Notifies scanner of end of PlusCal block.
     DOUBLE_EXCL,        // The !! infix op; lexical conflict with subexpr!
     BEGIN_THEOREM,          // Zero-width marker after a THEOREM-like keyword.
+    PCAL_VERTVERT,          // A `||` that joins two PlusCal assignments.
+    PCAL_BRANCH_SEMICOLON,  // A `;` before the `else` or `or` of a PlusCal branch.
     ERROR_SENTINEL      // Only valid if in error recovery mode.
   };
 
@@ -401,6 +403,112 @@
     LexState_OTHER,
     LexState_END_OF_FILE
   };
+
+  /**
+   * Skips whitespace and comments between the parts of a PlusCal assignment.
+   * Returns false if it consumed a `(` or a backslash that starts no comment.
+   */
+  static bool skip_pcal_trivia(TSLexer* const lexer) {
+    while (has_next(lexer)) {
+      if (iswspace(lexer->lookahead)) {
+        advance(lexer);
+      } else if ('\\' == lexer->lookahead) {
+        advance(lexer);
+        if ('*' != lexer->lookahead) { return false; }
+        while (has_next(lexer) && '\n' != lexer->lookahead) { advance(lexer); }
+      } else if ('(' == lexer->lookahead) {
+        advance(lexer);
+        if ('*' != lexer->lookahead) { return false; }
+        advance(lexer);
+        int32_t previous = 0;
+        while (has_next(lexer) && !('*' == previous && ')' == lexer->lookahead)) {
+          previous = lexer->lookahead;
+          advance(lexer);
+        }
+        if (has_next(lexer)) { advance(lexer); }
+      } else {
+        return true;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Looks ahead from a `;` for the `else` or `or` of a PlusCal branch. Only
+   * the `;` becomes the token.
+   *
+   * @param lexer The tree-sitter lexing control structure.
+   * @return Whether the branch goes on after the `;`.
+   */
+  static bool scan_pcal_branch_semicolon(TSLexer* const lexer) {
+    advance(lexer);
+    lexer->mark_end(lexer);
+    if (!skip_pcal_trivia(lexer)) { return false; }
+    char word[5] = {0};
+    size_t length = 0;
+    while (is_identifier_char(lexer->lookahead)) {
+      if (length >= 4) { return false; }
+      word[length++] = lexer->lookahead < 128 ? (char)lexer->lookahead : '?';
+      advance(lexer);
+    }
+    lexer->result_symbol = PCAL_BRANCH_SEMICOLON;
+    return 0 == strcmp(word, "else") || 0 == strcmp(word, "or");
+  }
+
+  /**
+   * Looks ahead from a `|` or `‖` for a `||` that is followed by the left
+   * side of an assignment, `name[...].field`, and then by `:=`. Only the
+   * `||` itself becomes the token.
+   *
+   * @param lexer The tree-sitter lexing control structure.
+   * @return Whether the `||` joins two assignments.
+   */
+  static bool scan_pcal_vertvert(TSLexer* const lexer) {
+    if ('|' == lexer->lookahead) {
+      advance(lexer);
+      if ('|' != lexer->lookahead) { return false; }
+    }
+    advance(lexer);
+    lexer->mark_end(lexer);
+    if (!skip_pcal_trivia(lexer) || !is_identifier_char(lexer->lookahead)) { return false; }
+    while (is_identifier_char(lexer->lookahead)) { advance(lexer); }
+    while (skip_pcal_trivia(lexer)) {
+      if ('[' == lexer->lookahead) {
+        uint32_t depth = 0;
+        bool in_string = false;
+        do {
+          if (in_string) {
+            if ('\\' == lexer->lookahead) { advance(lexer); }
+            else if ('"' == lexer->lookahead) { in_string = false; }
+          } else if ('"' == lexer->lookahead) {
+            in_string = true;
+          } else if ('[' == lexer->lookahead) {
+            depth++;
+          } else if (']' == lexer->lookahead) {
+            depth--;
+          } else if (';' == lexer->lookahead) {
+            return false;
+          }
+          advance(lexer);
+        } while (depth > 0 && has_next(lexer));
+      } else if ('.' == lexer->lookahead) {
+        advance(lexer);
+        if (!skip_pcal_trivia(lexer)) { return false; }
+        while (is_identifier_char(lexer->lookahead)) { advance(lexer); }
+      } else if (':' == lexer->lookahead) {
+        advance(lexer);
+        if ('=' != lexer->lookahead) { return false; }
+        lexer->result_symbol = PCAL_VERTVERT;
+        return true;
+      } else if (0x2254 == lexer->lookahead) { // ≔
+        lexer->result_symbol = PCAL_VERTVERT;
+        return true;
+      } else {
+        return false;
+      }
+    }
+    return false;
+  }
 
   /**
    * Looks ahead to identify the next lexeme. Consumes all leading
@@ -1785,6 +1893,21 @@
         this->have_seen_proof_keyword = false;
         lexer->result_symbol = BEGIN_THEOREM;
         return true;
+      }
+
+      // Inside a junction list the `||` may first have to end the list.
+      if (valid_symbols[PCAL_VERTVERT] && !valid_symbols[DEDENT]) {
+        while (iswspace(lexer->lookahead)) { lexer->advance(lexer, true); }
+        if ('|' == lexer->lookahead || 0x2016 == lexer->lookahead) {
+          return scan_pcal_vertvert(lexer);
+        }
+      }
+
+      if (valid_symbols[PCAL_BRANCH_SEMICOLON] && !valid_symbols[DEDENT]) {
+        while (iswspace(lexer->lookahead)) { lexer->advance(lexer, true); }
+        if (';' == lexer->lookahead) {
+          return scan_pcal_branch_semicolon(lexer);
+        }
       }
 
       if(valid_symbols[LEADING_EXTRAMODULAR_TEXT] || valid_symbols[TRAILING_EXTRAMODULAR_TEXT]) {

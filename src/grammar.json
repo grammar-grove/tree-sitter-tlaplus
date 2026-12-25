@@ -8812,8 +8812,22 @@
             "type": "SEQ",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "vertvert"
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "vertvert"
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_pcal_vertvert"
+                    },
+                    "named": true,
+                    "value": "vertvert"
+                  }
+                ]
               },
               {
                 "type": "SYMBOL",
@@ -9012,6 +9026,23 @@
                 "type": "SEQ",
                 "members": [
                   {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_pcal_branch_semicolon"
+                        },
+                        "named": false,
+                        "value": ";"
+                      },
+                      {
+                        "type": "BLANK"
+                      }
+                    ]
+                  },
+                  {
                     "type": "STRING",
                     "value": "else"
                   },
@@ -9149,6 +9180,23 @@
             "content": {
               "type": "SEQ",
               "members": [
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_pcal_branch_semicolon"
+                      },
+                      "named": false,
+                      "value": ";"
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
                 {
                   "type": "STRING",
                   "value": "or"
@@ -9717,6 +9765,14 @@
     {
       "type": "SYMBOL",
       "name": "_begin_theorem"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_pcal_vertvert"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_pcal_branch_semicolon"
     },
     {
       "type": "SYMBOL",

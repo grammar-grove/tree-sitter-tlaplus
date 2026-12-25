@@ -213,6 +213,7 @@
 (single_line) @comment
 (_ label: (identifier) @tag)
 (label name: (_) @tag)
+(inner_assume_prove (identifier) @tag (label_as))
 (pcal_goto statement: (identifier) @tag)
 
 ; Put these last so they are overridden by everything else
